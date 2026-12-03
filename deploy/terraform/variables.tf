@@ -22,6 +22,11 @@ variable "vpc_id" {
 variable "private_subnet_ids" {
   type        = list(string)
   description = "Private subnets in at least two Availability Zones for Aurora."
+
+  validation {
+    condition     = length(var.private_subnet_ids) >= 2
+    error_message = "private_subnet_ids must list at least two private subnets across Availability Zones."
+  }
 }
 
 variable "workload_security_group_ids" {
@@ -39,6 +44,11 @@ variable "aurora_instance_count" {
   type        = number
   description = "Writer plus readers; 2 or more outside dev so a reader in another AZ can take over."
   default     = 2
+
+  validation {
+    condition     = var.aurora_instance_count >= 1 && floor(var.aurora_instance_count) == var.aurora_instance_count
+    error_message = "aurora_instance_count must be a whole number of at least 1 (2 or more for Multi-AZ HA)."
+  }
 }
 
 variable "aurora_min_capacity" {
