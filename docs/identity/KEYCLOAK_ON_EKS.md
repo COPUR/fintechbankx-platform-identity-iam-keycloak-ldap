@@ -64,7 +64,7 @@ realm/                     realm-as-code and client registry (kustomize componen
 | Secrets Manager via ESO | async | existing Kubernetes Secrets keep working; only rotation stalls. |
 | OTel collector | async | spans dropped. |
 
-Services should cache the JWKS (Spring does) and fetch client-credential tokens with a 2 s connect / 5 s read timeout, retry twice with jitter, then fail closed. Drill evidence still needed (Proposed): kill one Keycloak pod under load (no failed token requests expected with 3 replicas), Aurora failover, directory outage, realm import re-run during traffic.
+Services should cache the JWKS (Spring does) and fetch client-credential tokens with a 2 s connect / 5 s read timeout, retry twice with jitter, then fail closed. Drill evidence still needed (Proposed): kill one Keycloak pod under load (no failed token requests expected with 3 replicas), Aurora failover, directory outage, realm import re-run during traffic. See [NON_PROD_HA_RUNBOOK.md](NON_PROD_HA_RUNBOOK.md) for the non-prod (`dev` / `staging`) HA topology diagram, rollout pre-flight checklist, and failover drill procedure.
 
 ## Upgrades
 
