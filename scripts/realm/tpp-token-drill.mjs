@@ -116,7 +116,7 @@ async function drill(env) {
   return { tokenType: body.token_type, claims: decodeJwt(body.access_token), dpopJkt: jwkThumbprint(dpopJwk) };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
 if (isMain) {
   try {
     const env = process.env;

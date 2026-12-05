@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fintechbankx.example/identity/schemas/admin-permissions.schema.json",
+  "title": "FinTechBankX Keycloak FGAP v2 Admin Permissions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["realm", "permissions"],
+  "properties": {
+    "_comment": {
+      "type": "string"
+    },
+    "realm": {
+      "type": "string",
+      "const": "fintechbankx"
+    },
+    "permissions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/AdminPermissionSpec" }
+    }
+  },
+  "$defs": {
+    "AdminPermissionSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "resourceType",
+        "groupPaths",
+        "scopes",
+        "decisionStrategy",
+        "policy",
+        "reason"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resourceType": {
+          "type": "string",
+          "const": "Groups"
+        },
+        "groupPaths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^/[a-zA-Z0-9/_-]+$"
+          }
+        },
+        "scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["view-members", "manage-members"]
+          }
+        },
+        "decisionStrategy": {
+          "type": "string",
+          "enum": ["UNANIMOUS", "AFFIRMATIVE", "CONSENSUS"]
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "type", "logic", "clients"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "type": { "type": "string", "const": "client" },
+            "logic": { "type": "string", "const": "POSITIVE" },
+            "clients": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^svc-[a-z0-9-]+$"
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+schemaVersion: "1.0"
+service: fintechbankx-identity-iam
+productFamily: FBX
+boundedContext: identity_access_management
+ownerSquad: Identity Platform Squad
+repository: COPUR/fintechbankx-platform-identity-iam-keycloak-ldap
+kaneoCards:
+  - FBX-37
+  - ST-003
+interfaces:
+  - id: identity-drift-control-api
+    type: openapi
+    specVersion: "3.1.0"
+    version: "1.0.0"
+    exposure: internal
+    path: docs/contracts/openapi/identity-drift-control-v1.yaml
+    aspCatalogRef: pending-asp-registration
+  - id: service-clients-registry-schema
+    type: json-schema
+    specVersion: "https://json-schema.org/draft/2020-12/schema"
+    version: "1.0.0"
+    exposure: internal
+    path: docs/contracts/schemas/service-clients.schema.json
+    aspCatalogRef: pending-asp-registration
+  - id: tpp-clients-registry-schema
+    type: json-schema
+    specVersion: "https://json-schema.org/draft/2020-12/schema"
+    version: "1.0.0"
+    exposure: internal
+    path: docs/contracts/schemas/tpp-clients.schema.json
+    aspCatalogRef: pending-asp-registration
+  - id: admin-permissions-schema
+    type: json-schema
+    specVersion: "https://json-schema.org/draft/2020-12/schema"
+    version: "1.0.0"
+    exposure: internal
+    path: docs/contracts/schemas/admin-permissions.schema.json
+    aspCatalogRef: pending-asp-registration
+  - id: drift-report-schema
+    type: json-schema
+    specVersion: "https://json-schema.org/draft/2020-12/schema"
+    version: "1.0.0"
+    exposure: internal
+    path: docs/contracts/schemas/drift-report.schema.json
+    aspCatalogRef: pending-asp-registration

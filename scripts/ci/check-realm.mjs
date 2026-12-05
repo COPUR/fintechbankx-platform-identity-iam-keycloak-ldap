@@ -493,7 +493,7 @@ export async function checkLive({ argv = process.argv, env = process.env, fetch 
   return { clients: view.clients, registry, errors: liveRealmErrors(view, registry) };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
 if (isMain && (process.argv.includes("--live") || process.argv.includes("--live-export"))) {
   try {
     const { clients, registry, errors } = await checkLive();
