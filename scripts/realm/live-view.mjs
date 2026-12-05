@@ -56,12 +56,38 @@ function exportFlows(flows, configs) {
 // scopeMappings, clientScopeMappings and authenticatorConfig count as empty
 // when absent (Keycloak's export leaves them out then). Flows and configs are
 // cut to what the admin API shows (exportFlows).
+const REALM_SECURITY_KEYS = [
+  "realm",
+  "enabled",
+  "bruteForceProtected",
+  "failureFactor",
+  "passwordPolicy",
+  "eventsEnabled",
+  "adminEventsEnabled",
+  "accessTokenLifespan",
+  "sslRequired",
+  "offlineSessionMaxLifespanEnabled",
+  "offlineSessionIdleTimeout",
+  "offlineSessionMaxLifespan",
+  "adminPermissionsEnabled",
+  "verifyEmail",
+  "duplicateEmailsAllowed",
+  "rememberMe",
+  "defaultSignatureAlgorithm",
+  "revokeRefreshToken",
+  "refreshTokenMaxReuse"
+];
+
+const copyRealmSecurity = (src) => Object.fromEntries(
+  REALM_SECURITY_KEYS.filter((k) => src?.[k] !== undefined).map((k) => [k, src[k]])
+);
+
 const EXPORT_KEYS = ["clients", "clientScopes", "defaultDefaultClientScopes", "defaultOptionalClientScopes", "authenticationFlows"];
 export function liveExportView(json) {
   if (Array.isArray(json)) throw new Error("--live-export: a GET /clients array covers the TPP rules only; export the realm with partial-export?exportClients=true&exportGroupsAndRoles=true");
   for (const k of EXPORT_KEYS) if (!Array.isArray(json?.[k])) throw new Error(`--live-export: the export lacks ${k} (partial-export?exportClients=true&exportGroupsAndRoles=true)`);
   if (!json.roles || typeof json.roles !== "object") throw new Error("--live-export: the export lacks roles (partial-export with exportGroupsAndRoles=true)");
-  return { ...Object.fromEntries(EXPORT_KEYS.map((k) => [k, json[k]])), roles: json.roles, scopeMappings: json.scopeMappings || [], clientScopeMappings: json.clientScopeMappings || {},
+  return { ...copyRealmSecurity(json), ...Object.fromEntries(EXPORT_KEYS.map((k) => [k, json[k]])), roles: json.roles, scopeMappings: json.scopeMappings || [], clientScopeMappings: json.clientScopeMappings || {},
     resetCredentialsFlow: json.resetCredentialsFlow, registrationAllowed: json.registrationAllowed, editUsernameAllowed: json.editUsernameAllowed, identityProviders: json.identityProviders || [],
     defaultRole: json.defaultRole, ...exportFlows(json.authenticationFlows, json.authenticatorConfig || []) };
 }
@@ -108,6 +134,7 @@ export async function fetchLiveView({ fetch = globalThis.fetch, baseUrl, token, 
     identityProviders: await get("/identity-provider/instances")
   };
   const realmRep = await get("");
+  Object.assign(view, copyRealmSecurity(realmRep));
   view.resetCredentialsFlow = realmRep.resetCredentialsFlow;
   view.registrationAllowed = realmRep.registrationAllowed;
   view.editUsernameAllowed = realmRep.editUsernameAllowed;

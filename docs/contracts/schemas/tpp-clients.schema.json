@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fintechbankx.example/identity/schemas/tpp-clients.schema.json",
+  "title": "FinTechBankX Open-Finance TPP Client Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tpps"],
+  "properties": {
+    "_comment": {
+      "type": "string"
+    },
+    "tpps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/TppClientSpec" }
+    }
+  },
+  "$defs": {
+    "TppClientSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clientId", "name", "redirectUris"],
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "pattern": "^of-tpp-[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "redirectUris": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^https://[^*\\s]+$"
+          }
+        },
+        "jwksUri": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "jwks": {
+          "type": "object",
+          "required": ["keys"],
+          "properties": {
+            "keys": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "object" }
+            }
+          }
+        },
+        "paymentServices": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["authorised"],
+          "properties": {
+            "authorised": { "type": "boolean" },
+            "reference": { "type": "string", "minLength": 1 }
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        }
+      }
+    }
+  }
+}

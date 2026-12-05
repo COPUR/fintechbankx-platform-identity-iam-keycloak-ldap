@@ -1,0 +1,251 @@
+openapi: "3.1.0"
+jsonSchemaDialect: "https://json-schema.org/draft/2020-12/schema"
+info:
+  title: FinTechBankX Identity Realm Config-as-Code & Drift Control API
+  version: "1.0.0"
+  summary: Contract-first API model for realm/client config-as-code manifests and deterministic drift evaluation (FBX-37 / ST-003).
+  description: |
+    Defines the canonical interface for inspecting FinTechBankX Keycloak realm config-as-code desired state
+    digests and triggering or reading deterministic drift-check reports (`static`, `live-export`, or `live-admin`).
+    Protected by FAPI 2.0 OAuth 2.1 Bearer/DPoP credentials and W3C `traceparent` / `X-FAPI-Interaction-ID` correlation.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://identity.fintechbankx.example
+    description: FinTechBankX Identity Platform Control Plane
+tags:
+  - name: RealmConfigAsCode
+    description: Desired-state realm and client registry inspection.
+  - name: DriftControl
+    description: Deterministic realm and client drift evaluation.
+security:
+  - bearerAuth: []
+    dpopProof: []
+paths:
+  /api/v1/identity/realms/{realm}/config-as-code:
+    get:
+      operationId: getRealmConfigAsCodeSnapshot
+      tags:
+        - RealmConfigAsCode
+      summary: Read desired-state SHA-256 digests and managed client inventory summary
+      parameters:
+        - $ref: "#/components/parameters/RealmName"
+        - $ref: "#/components/parameters/FapiInteractionId"
+        - $ref: "#/components/parameters/Traceparent"
+      responses:
+        "200":
+          description: Desired-state config-as-code snapshot.
+          headers:
+            X-FAPI-Interaction-ID:
+              $ref: "#/components/headers/FapiInteractionId"
+            traceparent:
+              $ref: "#/components/headers/Traceparent"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DesiredStateSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/identity/realms/{realm}/drift-checks:
+    post:
+      operationId: executeRealmDriftCheck
+      tags:
+        - DriftControl
+      summary: Evaluate desired-state config-as-code against a static or live Keycloak snapshot
+      parameters:
+        - $ref: "#/components/parameters/RealmName"
+        - $ref: "#/components/parameters/FapiInteractionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/Traceparent"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriftCheckRequest"
+      responses:
+        "200":
+          description: Deterministic drift evaluation report (`IN_SYNC` or `DRIFT_DETECTED`).
+          headers:
+            X-FAPI-Interaction-ID:
+              $ref: "#/components/headers/FapiInteractionId"
+            traceparent:
+              $ref: "#/components/headers/Traceparent"
+          content:
+            application/json:
+              schema:
+                $ref: "./../schemas/drift-report.schema.json"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    dpopProof:
+      type: apiKey
+      in: header
+      name: DPoP
+  parameters:
+    RealmName:
+      name: realm
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z0-9-]+$"
+        minLength: 1
+        maxLength: 64
+    FapiInteractionId:
+      name: X-FAPI-Interaction-ID
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    Traceparent:
+      name: traceparent
+      in: header
+      required: false
+      schema:
+        type: string
+  headers:
+    FapiInteractionId:
+      schema:
+        type: string
+        format: uuid
+    Traceparent:
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid FAPI header or malformed request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Unauthorized:
+      description: Missing or invalid Bearer/DPoP token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Forbidden:
+      description: Actor lacks required platform identity permission.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: Realm configuration not found.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Conflict:
+      description: Idempotency-Key conflict.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnprocessableEntity:
+      description: Config-as-code schema or render parity failure.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+  schemas:
+    DesiredStateSnapshot:
+      type: object
+      additionalProperties: false
+      required:
+        - registrySha256
+        - renderedRealmSha256
+        - adminPermissionsSha256
+        - tppClientsSha256
+        - renderInSync
+        - managedClientCount
+        - serviceClientCount
+      properties:
+        registrySha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        renderedRealmSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        adminPermissionsSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        tppClientsSha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        renderInSync:
+          type: boolean
+        managedClientCount:
+          type: integer
+          minimum: 0
+        serviceClientCount:
+          type: integer
+          minimum: 0
+    DriftCheckRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - sourceMode
+      properties:
+        sourceMode:
+          type: string
+          enum: ["static", "live-export", "live-admin"]
+        ignoreEnvPlaceholders:
+          type: boolean
+          default: true
+    ProblemDetails:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - title
+        - status
+        - code
+        - detail
+        - instance
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        detail:
+          type: string
+        instance:
+          type: string
+        fapiInteractionId:
+          type: [string, "null"]

@@ -10,8 +10,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SOD_RULES, STAFF_BROWSER_FLOW, STAFF_CHANNEL_SCOPE, STAFF_RESET_FLOW, STAFF_ROLES, staffChannelScope, staffSignInFlows } from "./service-client-rules.mjs";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const checkOnly = process.argv.includes("--check");
-const manifest = JSON.parse(fs.readFileSync(`${repo}/realm/service-clients.json`, "utf8"));
 const env = (n) => `$(env:${n})`;
 const secretEnv = (id) => "FBX_OIDC_SECRET_" + id.toUpperCase().replace(/-/g, "_");
 
@@ -70,6 +68,7 @@ const audienceMappers = (audiences) => audiences.map((aud) => ({
 // that scope as optional instead of a mapper, so a caller's token carries the
 // callee in aud only when it requests scope=aud-<callee>; the tokens it sends
 // to its other callees do not (one client per service stays).
+export function renderRealm(manifest) {
 const scopedCallees = new Set(manifest.clients.filter((c) => c.audienceByScope === true).map((c) => c.clientId));
 const audienceScopeName = (aud) => `aud-${aud}`;
 const mappedAudiences = (audiences) => audiences.filter((a) => !scopedCallees.has(a));
@@ -689,16 +688,24 @@ const realm = {
     ]
   }
 };
+  return realm;
+}
 
-const target = `${repo}/realm/fintechbankx-realm.json`;
-const rendered = JSON.stringify(realm, null, 2) + "\n";
-if (checkOnly) {
-  if (fs.readFileSync(target, "utf8") !== rendered) {
-    console.error("render-realm: realm/fintechbankx-realm.json is out of date; run node scripts/realm/render-realm.mjs");
-    process.exit(1);
+const isMain = process.argv[1] && fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
+if (isMain) {
+  const checkOnly = process.argv.includes("--check");
+  const manifest = JSON.parse(fs.readFileSync(`${repo}/realm/service-clients.json`, "utf8"));
+  const realm = renderRealm(manifest);
+  const target = `${repo}/realm/fintechbankx-realm.json`;
+  const rendered = JSON.stringify(realm, null, 2) + "\n";
+  if (checkOnly) {
+    if (fs.readFileSync(target, "utf8") !== rendered) {
+      console.error("render-realm: realm/fintechbankx-realm.json is out of date; run node scripts/realm/render-realm.mjs");
+      process.exit(1);
+    }
+    console.log(`render-realm: up to date (${realm.clients.length} clients)`);
+  } else {
+    fs.writeFileSync(target, rendered);
+    console.log(`render-realm: wrote ${realm.clients.length} clients`);
   }
-  console.log(`render-realm: up to date (${realm.clients.length} clients)`);
-} else {
-  fs.writeFileSync(target, rendered);
-  console.log(`render-realm: wrote ${realm.clients.length} clients`);
 }

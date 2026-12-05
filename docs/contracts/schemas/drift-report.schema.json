@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.fintechbankx.example/identity/schemas/drift-report.schema.json",
+  "title": "FinTechBankX Keycloak Realm Config-as-Code Drift Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "realm",
+    "sourceMode",
+    "checkedAt",
+    "status",
+    "desiredState",
+    "summary",
+    "findings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "realm": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceMode": {
+      "type": "string",
+      "enum": ["static", "live-export", "live-admin"]
+    },
+    "checkedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["IN_SYNC", "DRIFT_DETECTED"]
+    },
+    "desiredState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registrySha256",
+        "renderedRealmSha256",
+        "adminPermissionsSha256",
+        "tppClientsSha256",
+        "renderInSync",
+        "managedClientCount",
+        "serviceClientCount"
+      ],
+      "properties": {
+        "registrySha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "renderedRealmSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "adminPermissionsSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "tppClientsSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "renderInSync": {
+          "type": "boolean"
+        },
+        "managedClientCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "serviceClientCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "totalFindings",
+        "critical",
+        "high",
+        "medium",
+        "missingClients",
+        "unmanagedClients"
+      ],
+      "properties": {
+        "totalFindings": { "type": "integer", "minimum": 0 },
+        "critical": { "type": "integer", "minimum": 0 },
+        "high": { "type": "integer", "minimum": 0 },
+        "medium": { "type": "integer", "minimum": 0 },
+        "missingClients": { "type": "integer", "minimum": 0 },
+        "unmanagedClients": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/DriftFinding" }
+    }
+  },
+  "$defs": {
+    "DriftFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "severity",
+        "category",
+        "resourceType",
+        "resourceId",
+        "field",
+        "expected",
+        "actual",
+        "remediation"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH", "MEDIUM"]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "SCHEMA",
+            "RENDER_DRIFT",
+            "REALM_SECURITY",
+            "CLIENT_INVENTORY",
+            "CLIENT_CONFIG",
+            "AUDIENCE_POLICY",
+            "TPP_POLICY",
+            "STAFF_FLOW",
+            "ADMIN_PERMISSIONS"
+          ]
+        },
+        "resourceType": {
+          "type": "string",
+          "enum": ["realm", "client", "clientScope", "flow", "registry", "schema"]
+        },
+        "resourceId": { "type": "string", "minLength": 1 },
+        "field": { "type": "string", "minLength": 1 },
+        "expected": { "type": "string" },
+        "actual": { "type": "string" },
+        "remediation": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

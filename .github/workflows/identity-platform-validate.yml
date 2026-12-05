@@ -41,8 +41,11 @@ jobs:
       - name: Realm contract check (clients, roles, audiences, no secret values)
         run: node scripts/ci/check-realm.mjs
 
-      - name: Unit tests of the validators
-        run: npm test
+      - name: Config-as-code schema and drift baseline check
+        run: node scripts/realm/drift-check.mjs --static
+
+      - name: Unit tests and coverage gate (>= 85% lines and functions)
+        run: npm run test:coverage
 
   manifests:
     name: identity/manifests

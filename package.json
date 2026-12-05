@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test scripts/validation/test/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=85 --test-coverage-functions=85 scripts/validation/test/*.test.mjs",
+    "check:contracts": "node scripts/realm/drift-check.mjs --static --format json",
+    "check:drift": "node scripts/realm/drift-check.mjs --static",
     "validate:strict-mtls": "node scripts/validation/validate-strict-mtls.mjs --path k8s --path security",
     "ci:strict-mtls": "npm run test && npm run validate:strict-mtls"
   },
